@@ -40,7 +40,17 @@ export function BetsTable({ bets, caption, hideUser }: { bets: AdminBet[]; capti
       ? []
       : [{ header: "User", cell: (b: AdminBet) => <Link href={`/users/${b.userId}`} className="underline-offset-2 hover:underline">{b.user?.name ?? "Unknown"}</Link> }]),
     { header: "Selection", cell: (b) => <Selection bet={b} /> },
-    { header: "Stake", align: "right", cell: (b) => formatTokens(b.stake) },
+    {
+      header: "Stake",
+      align: "right",
+      cell: (b) => (
+        <span className="whitespace-nowrap">
+          {b.side === "LAY" && <span className="mr-1 rounded bg-pink-200 px-1 text-[10px] font-bold text-pink-950">LAY</span>}
+          {formatTokens(b.stake)}
+          {b.side === "LAY" && <span className="block text-[11px] text-muted-foreground">risk {formatTokens(b.liability)}</span>}
+        </span>
+      ),
+    },
     { header: "Odds", align: "right", cell: (b) => formatOdds(b.odds) },
     { header: "To return", align: "right", cell: (b) => formatTokens(b.potentialReturn) },
     { header: "Paid", align: "right", cell: (b) => (OPEN.has(b.status) ? "—" : formatTokens(b.payout)) },
@@ -64,7 +74,7 @@ export function BetsTable({ bets, caption, hideUser }: { bets: AdminBet[]; capti
           open
           onOpenChange={(open) => !open && setVoiding(null)}
           title="Void this bet?"
-          description={`Returns the ${formatTokens(voiding.stake)} token stake to ${voiding.user?.name ?? "the player"} and removes it from the book. Settled bets are corrected by resettling the market instead.`}
+          description={`Returns the ${formatTokens(voiding.liability)} tokens held for this bet to ${voiding.user?.name ?? "the player"} and removes it from the book. Settled bets are corrected by resettling the market instead.`}
           confirmLabel="Void bet"
           destructive
           success="Bet voided"

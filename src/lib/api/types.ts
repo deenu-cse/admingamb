@@ -172,8 +172,12 @@ export interface AdminBet {
   user: { name: string; email: string } | null;
   ip: string | null;
   kind: "SINGLE" | "ACCA";
+  side: "BACK" | "LAY";
   status: BetStatus;
+  /** For a lay, the backer's stake: what the player wins if the selection loses. */
   stake: number;
+  /** Held while open: the stake for a back, the backer's winnings for a lay. */
+  liability: number;
   odds: number;
   potentialReturn: number;
   payout: number;
