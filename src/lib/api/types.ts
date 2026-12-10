@@ -17,6 +17,7 @@ export interface Overview {
   today: { staked: number; bets: number };
   openBets: number;
   totalLiability: number;
+  pendingTokenRequests: number;
   housePnl: { today: number; d7: number; d30: number };
   generatedAt: string;
 }
@@ -335,6 +336,8 @@ export interface PlatformSettings {
   staleThresholdMs: number;
   marketTypesEnabled: string[];
   maintenance: { enabled: boolean; message: string };
+  /** Digits with country code, or "" for none. Shown to players as a WhatsApp help link. */
+  supportWhatsapp: string;
   providerMode: "live" | "replay";
   version: number;
   updatedAt: string;
@@ -387,4 +390,24 @@ export interface SystemHealth {
 export interface Page<T> {
   items: T[];
   nextCursor: string | null;
+}
+
+export type TokenRequestStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+
+/** A player asking for more play tokens. Approving credits them through the ledger. */
+export interface TokenRequest {
+  id: string;
+  userId: string;
+  user: { name: string; email: string } | null;
+  /** Minor units. */
+  amount: number;
+  note: string;
+  status: TokenRequestStatus;
+  /** Why it was rejected, or the note left on an approval. */
+  reason: string | null;
+  /** The player's spendable balance now. */
+  available: number | null;
+  decidedBy: { id: string; name: string } | null;
+  createdAt: string;
+  decidedAt: string | null;
 }

@@ -24,7 +24,7 @@ describe("AdjustDialog", () => {
     adjust.mockResolvedValue({ data: {}, meta: {} });
     renderApp(<AdjustDialog userId="u1" direction="credit" available={0} onClose={vi.fn()} />);
     const user = await fill("12.34");
-    await user.click(screen.getByRole("button", { name: "Credit tokens" }));
+    await user.click(screen.getByRole("button", { name: "Add tokens" }));
     await waitFor(() => expect(adjust).toHaveBeenCalled());
     expect(adjust.mock.calls[0]?.[2]).toMatchObject({ amount: 1234, reason: REASON });
   });
@@ -32,21 +32,21 @@ describe("AdjustDialog", () => {
   it("refuses a debit above the available balance", async () => {
     renderApp(<AdjustDialog userId="u1" direction="debit" available={500} onClose={vi.fn()} />);
     await fill("5.01");
-    expect(screen.getByRole("button", { name: "Debit tokens" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Remove tokens" })).toBeDisabled();
     expect(screen.getByText(/more than the available balance/)).toBeInTheDocument();
   });
 
   it("allows a debit of exactly the available balance", async () => {
     renderApp(<AdjustDialog userId="u1" direction="debit" available={500} onClose={vi.fn()} />);
     await fill("5");
-    expect(screen.getByRole("button", { name: "Debit tokens" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Remove tokens" })).toBeEnabled();
   });
 
   it("retries with the same idempotency key, so a timed-out credit can't post twice", async () => {
     adjust.mockRejectedValueOnce(new Error("Timed out")).mockResolvedValue({ data: {}, meta: {} });
     renderApp(<AdjustDialog userId="u1" direction="credit" available={0} onClose={vi.fn()} />);
     const user = await fill("10");
-    const confirm = screen.getByRole("button", { name: "Credit tokens" });
+    const confirm = screen.getByRole("button", { name: "Add tokens" });
     await user.click(confirm);
     await waitFor(() => expect(adjust).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(confirm).toBeEnabled());

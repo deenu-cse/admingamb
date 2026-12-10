@@ -19,6 +19,9 @@ import type { PlatformSettings } from "@/lib/api/types";
 import { humanize, parsePercent, parseTokens, tokensToInput } from "@/lib/format";
 import { qk } from "@/lib/query-keys";
 
+/** wa.me links take bare digits: "+91 98765-43210" → "919876543210". */
+export const cleanPhone = (v: string) => v.replace(/[\s()+-]/g, "");
+
 const tokens = z.string().refine((v) => parseTokens(v) !== null, "Enter a token amount");
 const percent = z.string().refine((v) => parsePercent(v) !== null, "Enter a percentage");
 const seconds = z.string().regex(/^\d+(\.\d{1,3})?$/, "Enter seconds");
@@ -38,6 +41,9 @@ const schema = z.object({
   maintenanceEnabled: z.boolean(),
   maintenanceMessage: z.string().max(500),
   providerMode: z.enum(["live", "replay"]),
+  supportWhatsapp: z
+    .string()
+    .refine((v) => /^(\d{8,15})?$/.test(cleanPhone(v)), "Use 8 to 15 digits with the country code, or leave it empty"),
 });
 type Values = z.infer<typeof schema>;
 type Patch = Partial<PlatformSettings>;
@@ -58,6 +64,7 @@ function toValues(s: PlatformSettings): Values {
     maintenanceEnabled: s.maintenance.enabled,
     maintenanceMessage: s.maintenance.message,
     providerMode: s.providerMode,
+    supportWhatsapp: s.supportWhatsapp ?? "",
   };
 }
 
@@ -75,6 +82,7 @@ export function buildPatch(s: PlatformSettings, v: Values): Patch {
     marketReopenDelayMs: Math.round(Number(v.reopenDelaySec) * 1000),
     staleThresholdMs: Math.round(Number(v.staleSec) * 1000),
     providerMode: v.providerMode,
+    supportWhatsapp: cleanPhone(v.supportWhatsapp),
   };
   const patch = Object.fromEntries(Object.entries(next).filter(([k, val]) => s[k as keyof PlatformSettings] !== val)) as Patch;
   const margins = Object.fromEntries(
@@ -104,7 +112,7 @@ export function SettingsForm({ settings }: { settings: PlatformSettings }) {
   const qc = useQueryClient();
   const [patch, setPatch] = useState<Patch | null>(null);
   const { register, handleSubmit, control, formState: { errors } } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: toValues(settings) });
-  const field = (name: Exclude<keyof Values, "margins" | "maintenanceEnabled" | "providerMode" | "maintenanceMessage">) => ({ id: name, error: errors[name], ...register(name) });
+  const field = (name: Exclude<keyof Values, "margins" | "maintenanceEnabled" | "providerMode" | "maintenanceMessage" | "supportWhatsapp">) => ({ id: name, error: errors[name], ...register(name) });
 
   const submit = handleSubmit((values) => {
     const changes = buildPatch(settings, values);
@@ -151,6 +159,16 @@ export function SettingsForm({ settings }: { settings: PlatformSettings }) {
           {Object.keys(settings.defaultMarginsBps).map((type) => (
             <Text key={type} id={`margin-${type}`} label={`${humanize(type)} (%)`} error={errors.margins?.[type] as FieldError | undefined} {...register(`margins.${type}`)} />
           ))}
+        </div>
+      </Card>
+
+      <Card className="gap-3 p-4">
+        <div>
+          <h2 className="font-semibold">Player help</h2>
+          <p className="text-sm text-muted-foreground">Shown on sign up, log in and the wallet as a &ldquo;Chat on WhatsApp&rdquo; link. Leave empty to hide it.</p>
+        </div>
+        <div className="max-w-xs">
+          <Text label="WhatsApp number (with country code)" id="supportWhatsapp" inputMode="tel" placeholder="+91 98765 43210" error={errors.supportWhatsapp} {...register("supportWhatsapp")} />
         </div>
       </Card>
 

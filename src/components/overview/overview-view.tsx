@@ -1,40 +1,77 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { ErrorState, ListSkeleton, PageTitle } from "@/components/common/states";
 import { StatTile } from "@/components/common/stat-tile";
 import { useAdminEvents } from "@/hooks/use-live-refresh";
 import { overviewApi } from "@/lib/api/endpoints";
 import { formatTokens } from "@/lib/format";
 import { qk } from "@/lib/query-keys";
+import { AddTokensCard } from "./add-tokens-card";
 import { OverviewCharts } from "./overview-charts";
+import { PendingRequestsCard } from "./pending-requests-card";
 
 const toneOf = (units: number) => (units > 0 ? "up" : units < 0 ? "down" : undefined);
+const count = (n: number) => n.toLocaleString("en-US");
+
+function Group({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
+  return (
+    <section aria-label={title} className="grid gap-2">
+      <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{title}</h2>
+      <div className={className ?? "grid grid-cols-2 gap-2 md:grid-cols-3"}>{children}</div>
+    </section>
+  );
+}
 
 export function OverviewView() {
   const { data, isPending, error, refetch } = useQuery({ queryKey: qk.overview, queryFn: overviewApi.get, refetchInterval: 15_000 });
-  useAdminEvents(["admin:bet", "admin:liability"], [qk.overview], { ms: 2000 });
+  useAdminEvents(["admin:bet", "admin:liability", "admin:token-request"], [qk.overview], { ms: 2000 });
 
   return (
     <>
       <PageTitle hint="Tokens are play money with no cash value. P&L is the house token account, from the ledger.">Overview</PageTitle>
+
+      <div className="mb-5 grid gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <PendingRequestsCard />
+        <AddTokensCard />
+      </div>
+
       {isPending ? (
         <ListSkeleton rows={3} className="h-20" />
       ) : error ? (
         <ErrorState error={error} retry={() => void refetch()} />
       ) : (
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-          <StatTile label="Total users" value={data.users.total.toLocaleString("en-US")} hint={`${data.users.newToday} new today · ${data.users.suspended} suspended`} />
-          <StatTile label="Active now" value={data.users.activeNow.toLocaleString("en-US")} hint="Players connected" />
-          <StatTile label="Tokens in circulation" value={formatTokens(data.tokens.circulation)} hint={`${formatTokens(data.tokens.locked)} locked in bets`} />
-          <StatTile label="Staked today (UTC)" value={formatTokens(data.today.staked)} hint={`${data.today.bets.toLocaleString("en-US")} bets`} />
-          <StatTile label="House P&L today" value={formatTokens(data.housePnl.today, { sign: true })} tone={toneOf(data.housePnl.today)} />
-          <StatTile label="House P&L 7 days" value={formatTokens(data.housePnl.d7, { sign: true })} tone={toneOf(data.housePnl.d7)} />
-          <StatTile label="House P&L 30 days" value={formatTokens(data.housePnl.d30, { sign: true })} tone={toneOf(data.housePnl.d30)} />
-          <StatTile label="Open bets" value={data.openBets.toLocaleString("en-US")} hint={`${formatTokens(data.totalLiability)} at risk`} />
+        <div className="grid gap-5">
+          <div className="grid gap-5 lg:grid-cols-2">
+            <Group title="Players">
+              <StatTile label="Total players" value={count(data.users.total)} hint={`${data.users.suspended} suspended`} />
+              <StatTile label="Online now" value={count(data.users.activeNow)} hint="Connected right now" />
+              <StatTile label="Joined today" value={count(data.users.newToday)} hint="UTC day" />
+            </Group>
+            <Group title="Tokens">
+              <StatTile label="In wallets" value={formatTokens(data.tokens.circulation)} hint="All players together" />
+              <StatTile label="Locked in bets" value={formatTokens(data.tokens.locked)} hint={`${count(data.openBets)} open bets`} />
+              <StatTile label="Requests waiting" value={count(data.pendingTokenRequests)} hint="Token requests" />
+            </Group>
+          </div>
+          <div className="grid gap-5 lg:grid-cols-2">
+            <Group title="Betting today (UTC)">
+              <StatTile label="Bets placed" value={count(data.today.bets)} />
+              <StatTile label="Tokens staked" value={formatTokens(data.today.staked)} />
+              <StatTile label="House could lose" value={formatTokens(data.totalLiability)} hint="Worst case on open bets" />
+            </Group>
+            <Group title="House profit and loss">
+              <StatTile label="Today" value={formatTokens(data.housePnl.today, { sign: true })} tone={toneOf(data.housePnl.today)} />
+              <StatTile label="Last 7 days" value={formatTokens(data.housePnl.d7, { sign: true })} tone={toneOf(data.housePnl.d7)} />
+              <StatTile label="Last 30 days" value={formatTokens(data.housePnl.d30, { sign: true })} tone={toneOf(data.housePnl.d30)} />
+            </Group>
+          </div>
         </div>
       )}
-      <OverviewCharts />
+      <div className="mt-5">
+        <OverviewCharts />
+      </div>
     </>
   );
 }

@@ -16,6 +16,7 @@ const settings = {
   staleThresholdMs: 30_000,
   marketTypesEnabled: [],
   maintenance: { enabled: false, message: "" },
+  supportWhatsapp: "",
   providerMode: "replay",
   version: 1,
   updatedAt: "2026-10-31T00:00:00Z",
@@ -36,6 +37,7 @@ const values = {
   maintenanceEnabled: false,
   maintenanceMessage: "",
   providerMode: "replay" as const,
+  supportWhatsapp: "",
 };
 
 describe("buildPatch", () => {
@@ -49,6 +51,10 @@ describe("buildPatch", () => {
 
   it("sends only the margins that moved", () => {
     expect(buildPatch(settings, { ...values, margins: { MATCH_WINNER: "6.25", TOSS_WINNER: "5" } })).toEqual({ defaultMarginsBps: { MATCH_WINNER: 625 } });
+  });
+
+  it("sends the WhatsApp number as bare digits", () => {
+    expect(buildPatch(settings, { ...values, supportWhatsapp: "+91 98765-43210" })).toEqual({ supportWhatsapp: "919876543210" });
   });
 
   it("sends maintenance as one object", () => {

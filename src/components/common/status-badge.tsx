@@ -26,6 +26,8 @@ const TONES: Record<string, Tone> = {
   PENDING_DELAY: "warn",
   REJECTED: "muted",
   WON: "good",
+  APPROVED: "good",
+  CANCELLED: "muted",
   LOST: "muted",
   CASHED_OUT: "muted",
   clean: "good",
@@ -46,9 +48,9 @@ const CLASS: Record<Tone, string> = {
 };
 
 /** Colour is never the only signal: the label always names the state. */
-export function StatusBadge({ status, label, className }: { status: string; label?: string; className?: string }) {
+export function StatusBadge({ status, label, tone, className }: { status: string; label?: string; tone?: Tone; className?: string }) {
   return (
-    <Badge variant="outline" data-status={status} className={cn("whitespace-nowrap", CLASS[TONES[status] ?? "muted"], className)}>
+    <Badge variant="outline" data-status={status} className={cn("whitespace-nowrap", CLASS[tone ?? TONES[status] ?? "muted"], className)}>
       {label ?? humanize(status)}
     </Badge>
   );

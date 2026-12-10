@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, BookText, Dices, Gauge, LayoutDashboard, LogOut, Menu, ScrollText, Settings, ShieldAlert, Swords, Users, type LucideIcon } from "lucide-react";
+import { Activity, BookText, Coins, Dices, Gauge, LayoutDashboard, LogOut, Menu, ScrollText, Settings, ShieldAlert, Swords, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLogout, useMe } from "@/hooks/use-auth";
+import { usePendingRequests } from "@/hooks/use-pending-requests";
 import { onSessionLost } from "@/lib/api/client";
 import { settingsApi } from "@/lib/api/endpoints";
 import { qk } from "@/lib/query-keys";
@@ -18,6 +19,7 @@ import { useConnection, type ConnectionState } from "@/stores/connection";
 
 const NAV: Array<{ href: string; label: string; icon: LucideIcon }> = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
+  { href: "/requests", label: "Token requests", icon: Coins },
   { href: "/users", label: "Users", icon: Users },
   { href: "/matches", label: "Matches & markets", icon: Swords },
   { href: "/risk", label: "Risk", icon: ShieldAlert },
@@ -37,6 +39,8 @@ const CONNECTION: Record<ConnectionState, { label: string; dot: string }> = {
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const { data: me } = useMe();
+  const waiting = usePendingRequests(Boolean(me)).data?.items.length ?? 0;
   return (
     <nav aria-label="Main" className="grid gap-0.5">
       {NAV.map(({ href, label, icon: Icon }) => {
@@ -51,6 +55,11 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
           >
             <Icon className="size-4 shrink-0" aria-hidden />
             {label}
+            {href === "/requests" && waiting > 0 && (
+              <span className="tabular ml-auto rounded-full bg-chart-4 px-1.5 text-[11px] font-bold text-background" aria-label={`${waiting} waiting`}>
+                {waiting >= 50 ? "50+" : waiting}
+              </span>
+            )}
           </Link>
         );
       })}

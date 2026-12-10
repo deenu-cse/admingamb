@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Minus, Plus } from "lucide-react";
 import { useState } from "react";
 import { ReasonDialog } from "@/components/common/reason-dialog";
 import { Button } from "@/components/ui/button";
@@ -34,15 +34,23 @@ export function UserActions({ detail }: { detail: UserDetail }) {
   const copy = action ? COPY[action] : null;
   return (
     <>
+      {wallet && (
+        <>
+          <Button size="sm" onClick={() => setAdjust("credit")}>
+            <Plus className="size-3.5" aria-hidden /> Add tokens
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setAdjust("debit")}>
+            <Minus className="size-3.5" aria-hidden /> Remove tokens
+          </Button>
+        </>
+      )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="outline" size="sm">
-            Actions <ChevronDown className="size-3.5" aria-hidden />
+            Account <ChevronDown className="size-3.5" aria-hidden />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {wallet && <DropdownMenuItem onSelect={() => setAdjust("credit")}>Credit tokens</DropdownMenuItem>}
-          {wallet && <DropdownMenuItem onSelect={() => setAdjust("debit")}>Debit tokens</DropdownMenuItem>}
           {user.status === "suspended" ? (
             <DropdownMenuItem onSelect={() => setAction("unsuspend")}>Lift suspension</DropdownMenuItem>
           ) : (
@@ -66,7 +74,7 @@ export function UserActions({ detail }: { detail: UserDetail }) {
           onDone={() => void qc.invalidateQueries({ queryKey: qk.user(user.id) })}
         />
       )}
-      {adjust && wallet && <AdjustDialog userId={user.id} direction={adjust} available={wallet.available} onClose={() => setAdjust(null)} />}
+      {adjust && wallet && <AdjustDialog userId={user.id} userName={user.name} direction={adjust} available={wallet.available} onClose={() => setAdjust(null)} />}
     </>
   );
 }

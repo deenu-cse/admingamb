@@ -68,7 +68,7 @@ export function UserDetailView({ id }: { id: string }) {
               <p className="text-sm text-muted-foreground">This staff account has no wallet.</p>
             )}
             <Limits detail={data} />
-            <UserTabs id={id} />
+            <UserTabs id={id} stats={data.stats} />
           </div>
         </>
       )}

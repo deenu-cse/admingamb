@@ -13,7 +13,7 @@ import { qk } from "@/lib/query-keys";
  * Mounted once per attempt, so the idempotency key stays the same across retries of this dialog
  * (a timed-out credit can't post twice) and a new adjustment always gets a new key.
  */
-export function AdjustDialog({ userId, direction, available, onClose }: { userId: string; direction: "credit" | "debit"; available: number; onClose: () => void }) {
+export function AdjustDialog({ userId, userName, direction, available, onClose }: { userId: string; userName?: string; direction: "credit" | "debit"; available: number; onClose: () => void }) {
   const qc = useQueryClient();
   const [idempotencyKey] = useState(() => crypto.randomUUID());
   const [input, setInput] = useState("");
@@ -21,23 +21,33 @@ export function AdjustDialog({ userId, direction, available, onClose }: { userId
   const credit = direction === "credit";
   const tooMuch = !credit && amount !== null && amount > available;
   const ready = amount !== null && amount > 0 && !tooMuch;
+  const who = userName ?? "this player";
 
   return (
     <ReasonDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title={credit ? "Credit tokens" : "Debit tokens"}
-      description={credit ? "Adds play tokens to this wallet. Recorded in the ledger and audit log." : `Removes play tokens from this wallet. ${formatTokens(available)} available.`}
-      confirmLabel={credit ? "Credit tokens" : "Debit tokens"}
+      title={credit ? `Add tokens to ${who}` : `Remove tokens from ${who}`}
+      description={`${credit ? "Adds play tokens to" : "Removes play tokens from"} the wallet now. ${formatTokens(available)} available. Recorded in the ledger and audit log, and the player is notified.`}
+      confirmLabel={credit ? "Add tokens" : "Remove tokens"}
       destructive={!credit}
-      success={credit ? "Tokens credited" : "Tokens debited"}
+      success={credit ? "Tokens added" : "Tokens removed"}
       ready={ready}
       onConfirm={(reason) => usersApi.adjust(userId, direction, { amount: amount ?? 0, reason, idempotencyKey })}
-      onDone={() => void qc.invalidateQueries({ queryKey: qk.user(userId) })}
+      onDone={() => {
+        void qc.invalidateQueries({ queryKey: qk.user(userId) });
+        void qc.invalidateQueries({ queryKey: ["users", "list"] });
+        void qc.invalidateQueries({ queryKey: qk.overview });
+      }}
     >
       <div className="grid gap-1.5">
         <Label htmlFor="adjust-amount">Amount (tokens)</Label>
         <Input id="adjust-amount" inputMode="decimal" autoFocus value={input} onChange={(e) => setInput(e.target.value)} aria-invalid={tooMuch} aria-describedby={tooMuch ? "adjust-error" : undefined} placeholder="100" />
+        {amount !== null && amount > 0 && !tooMuch && (
+          <p className="text-xs text-muted-foreground">
+            New available balance: {formatTokens(credit ? available + amount : available - amount)}
+          </p>
+        )}
         {tooMuch && <p id="adjust-error" className="text-xs text-destructive">That&apos;s more than the available balance.</p>}
       </div>
     </ReasonDialog>

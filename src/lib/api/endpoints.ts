@@ -19,6 +19,7 @@ import type {
   SessionRow,
   StaffUser,
   SystemHealth,
+  TokenRequest,
   UserDetail,
   UserRow,
   UserTransaction,
@@ -105,6 +106,12 @@ export const marketsApi = {
 export const betsApi = {
   list: (q: Query) => page<AdminBet>(`${A}/bets`, q),
   voidBet: (id: string, reason: string) => api.post(`${A}/bets/${id}/void`, { reason }),
+};
+
+export const tokenRequestsApi = {
+  list: (q: Query) => page<TokenRequest>(`${A}/token-requests`, q),
+  approve: (id: string, note?: string) => unwrap(api.post<TokenRequest>(`${A}/token-requests/${id}/approve`, note ? { note } : {})),
+  reject: (id: string, reason: string) => unwrap(api.post<TokenRequest>(`${A}/token-requests/${id}/reject`, { reason })),
 };
 
 export const riskApi = {
