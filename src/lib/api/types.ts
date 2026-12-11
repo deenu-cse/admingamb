@@ -411,3 +411,24 @@ export interface TokenRequest {
   createdAt: string;
   decidedAt: string | null;
 }
+
+export type WithdrawalStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+
+export interface AdminWithdrawal {
+  id: string;
+  userId: string;
+  user: { name: string; email: string } | null;
+  amount: number;
+  payoutMethod: "UPI" | "BANK";
+  payoutDetails: string;
+  note: string;
+  status: WithdrawalStatus;
+  reason: string | null;
+  payoutReference: string | null;
+  txnId: string;
+  payoutTxnId: string | null;
+  available: number | null;
+  decidedBy: { id: string; name: string } | null;
+  createdAt: string;
+  decidedAt: string | null;
+}

@@ -1,6 +1,7 @@
 import { api, type Query } from "./client";
 import type {
   AdminBet,
+  AdminWithdrawal,
   AdminMarket,
   AdminMatch,
   AuditRow,
@@ -50,6 +51,7 @@ export const overviewApi = {
 export const usersApi = {
   list: (q: Query) => page<UserRow>(`${A}/users`, q),
   get: (id: string) => unwrap(api.get<UserDetail>(`${A}/users/${id}`)),
+  create: (body: { name: string; email: string; password: string; role: "user" | "admin" }) => unwrap(api.post<UserDetail>(`${A}/users`, body)),
   ledger: (id: string, q: Query) => page<UserTransaction>(`${A}/users/${id}/ledger`, q),
   sessions: (id: string) => unwrap(api.get<SessionRow[]>(`${A}/users/${id}/sessions`)),
   audit: (id: string) => unwrap(api.get<AuditRow[]>(`${A}/users/${id}/audit`)),
@@ -112,6 +114,13 @@ export const tokenRequestsApi = {
   list: (q: Query) => page<TokenRequest>(`${A}/token-requests`, q),
   approve: (id: string, note?: string) => unwrap(api.post<TokenRequest>(`${A}/token-requests/${id}/approve`, note ? { note } : {})),
   reject: (id: string, reason: string) => unwrap(api.post<TokenRequest>(`${A}/token-requests/${id}/reject`, { reason })),
+};
+
+export const withdrawalsApi = {
+  list: (q: Query) => page<AdminWithdrawal>(`${A}/withdrawals`, q),
+  pendingCount: () => unwrap(api.get<{ count: number }>(`${A}/withdrawals/pending-count`)),
+  approve: (id: string, body: { reason: string; payoutReference?: string }) => unwrap(api.post<AdminWithdrawal>(`${A}/withdrawals/${id}/approve`, body)),
+  reject: (id: string, reason: string) => unwrap(api.post<AdminWithdrawal>(`${A}/withdrawals/${id}/reject`, { reason })),
 };
 
 export const riskApi = {

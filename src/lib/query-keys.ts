@@ -13,6 +13,8 @@ export const qk = {
   userTokenRequests: (id: string) => ["token-requests", "user", id] as const,
   tokenRequests: (q: Query) => ["token-requests", "list", q] as const,
   tokenRequestsAll: ["token-requests"] as const,
+  withdrawals: (q: Query) => ["withdrawals", "list", q] as const,
+  withdrawalsAll: ["withdrawals"] as const,
   matches: (q: Query) => ["matches", "list", q] as const,
   match: (id: string) => ["matches", "detail", id] as const,
   markets: (matchId: string) => ["matches", "detail", matchId, "markets"] as const,

@@ -1,6 +1,6 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { Search, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -8,6 +8,7 @@ import { DataTable, type Column } from "@/components/common/data-table";
 import { SelectField } from "@/components/common/select-field";
 import { EmptyState, ErrorState, ListSkeleton, LoadMore, PageTitle } from "@/components/common/states";
 import { StatusBadge } from "@/components/common/status-badge";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useDebounced } from "@/hooks/use-debounced";
@@ -16,6 +17,7 @@ import { usersApi } from "@/lib/api/endpoints";
 import type { UserRow } from "@/lib/api/types";
 import { formatDate, formatTokens, relativeTime } from "@/lib/format";
 import { qk } from "@/lib/query-keys";
+import { CreateUserDialog } from "./create-user-dialog";
 
 const STATUSES = [
   { value: "active", label: "Active" },
@@ -51,13 +53,24 @@ export function UsersView() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [role, setRole] = useState("");
+  const [adding, setAdding] = useState(false);
   const q = useDebounced(search.trim());
   const query = { q, status, role };
   const list = usePaged(qk.users(query), (cursor) => usersApi.list({ ...query, cursor, limit: 25 }));
 
   return (
     <>
-      <PageTitle hint="Search by name, email or user id.">Users</PageTitle>
+      <PageTitle
+        hint="Search by name, email or user id."
+        actions={
+          <Button onClick={() => setAdding(true)}>
+            <UserPlus className="size-4" aria-hidden /> Add user
+          </Button>
+        }
+      >
+        Users
+      </PageTitle>
+      <CreateUserDialog open={adding} onOpenChange={setAdding} />
       <div className="mb-3 grid gap-2 sm:grid-cols-[1fr_auto_auto]">
         <div className="grid gap-1.5">
           <Label htmlFor="user-search" className="text-xs text-muted-foreground">Search</Label>
