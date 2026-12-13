@@ -7,6 +7,7 @@ import { settingsApi } from "@/lib/api/endpoints";
 import { qk } from "@/lib/query-keys";
 import { ReplayPanel } from "./replay-panel";
 import { SettingsForm } from "./settings-form";
+import { PaymentQrSettings } from "./payment-qr-settings";
 import { TwoFactor } from "./two-factor";
 
 export function SettingsView() {
@@ -26,8 +27,11 @@ export function SettingsView() {
           ) : error ? (
             <ErrorState error={error} retry={() => void refetch()} />
           ) : (
-            // A new version means someone saved: start from their values, not a stale copy.
-            <SettingsForm key={data.version} settings={data} />
+            <>
+              <PaymentQrSettings settings={data} />
+              {/* A new version means someone saved: start from their values, not a stale copy. */}
+              <SettingsForm key={data.version} settings={data} />
+            </>
           )}
         </TabsContent>
         <TabsContent value="replay"><ReplayPanel /></TabsContent>

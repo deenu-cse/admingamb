@@ -44,7 +44,7 @@ function ApproveDialog({ request, onClose }: { request: TokenRequest; onClose: (
         <DialogHeader>
           <DialogTitle>Add {formatTokens(request.amount)} tokens?</DialogTitle>
           <DialogDescription>
-            Credits {request.user?.name ?? "this player"} now
+            Verify the payment screenshot, then credit {request.user?.name ?? "this player"} now
             {request.available !== null ? `, from ${formatTokens(request.available)} to ${formatTokens(request.available + request.amount)} available` : ""}. Recorded in the ledger and the audit log.
           </DialogDescription>
         </DialogHeader>
@@ -81,7 +81,7 @@ export function RequestActions({ request, size = "sm" }: { request: TokenRequest
   const who = request.user?.name ?? "the player";
   return (
     <div className="flex items-center gap-1.5">
-      <Button size={size} onClick={() => setOpen("approve")} aria-label={`Approve ${formatTokens(request.amount)} tokens for ${who}`}>
+      <Button size={size} disabled={!request.hasPaymentProof} onClick={() => setOpen("approve")} aria-label={`Approve ${formatTokens(request.amount)} tokens for ${who}`}>
         <Check className="size-3.5" aria-hidden /> Approve
       </Button>
       <Button size={size} variant="outline" onClick={() => setOpen("reject")} aria-label={`Reject the request from ${who}`}>

@@ -17,6 +17,7 @@ const settings = {
   marketTypesEnabled: [],
   maintenance: { enabled: false, message: "" },
   supportWhatsapp: "",
+  paymentQrConfigured: false,
   providerMode: "replay",
   version: 1,
   updatedAt: "2026-10-31T00:00:00Z",

@@ -6,6 +6,7 @@ import type { TokenRequest } from "@/lib/api/types";
 import { formatDateTime, formatTokens, relativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { RequestActions } from "./request-actions";
+import { PaymentProofPreview } from "./payment-proof-preview";
 
 const STATUS_LABEL: Record<TokenRequest["status"], string> = { PENDING: "Waiting", APPROVED: "Approved", REJECTED: "Rejected", CANCELLED: "Cancelled by player" };
 
@@ -22,6 +23,7 @@ export function RequestRow({ request: r, hideUser, compact }: { request: TokenRe
         )}
         {!hideUser && !compact && r.user && <p className="text-xs text-muted-foreground">{r.user.email}</p>}
         {r.note && <p className={cn("text-sm", !hideUser && "mt-1")}>&ldquo;{r.note}&rdquo;</p>}
+        {r.hasPaymentProof ? <div className="mt-2"><PaymentProofPreview requestId={r.id} /></div> : <p className="mt-2 text-xs font-semibold text-destructive">Payment screenshot missing</p>}
         <p className="mt-0.5 text-xs text-muted-foreground" title={formatDateTime(r.createdAt)}>
           Asked {relativeTime(r.createdAt)}
           {r.available !== null && pending ? ` · has ${formatTokens(r.available)} available` : ""}

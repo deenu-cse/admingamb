@@ -338,6 +338,7 @@ export interface PlatformSettings {
   maintenance: { enabled: boolean; message: string };
   /** Digits with country code, or "" for none. Shown to players as a WhatsApp help link. */
   supportWhatsapp: string;
+  paymentQrConfigured: boolean;
   providerMode: "live" | "replay";
   version: number;
   updatedAt: string;
@@ -417,6 +418,7 @@ export interface TokenRequest {
   decidedBy: { id: string; name: string } | null;
   createdAt: string;
   decidedAt: string | null;
+  hasPaymentProof?: boolean;
 }
 
 export type WithdrawalStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";

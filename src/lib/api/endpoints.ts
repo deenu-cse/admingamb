@@ -112,6 +112,7 @@ export const betsApi = {
 
 export const tokenRequestsApi = {
   list: (q: Query) => page<TokenRequest>(`${A}/token-requests`, q),
+  paymentProof: (id: string) => unwrap(api.get<{ imageDataUrl: string }>(`${A}/token-requests/${id}/payment-proof`)),
   approve: (id: string, note?: string) => unwrap(api.post<TokenRequest>(`${A}/token-requests/${id}/approve`, note ? { note } : {})),
   reject: (id: string, reason: string) => unwrap(api.post<TokenRequest>(`${A}/token-requests/${id}/reject`, { reason })),
 };
@@ -140,7 +141,9 @@ export const auditApi = {
 
 export const settingsApi = {
   get: () => unwrap(api.get<PlatformSettings>(`${A}/settings`)),
-  patch: (body: Partial<PlatformSettings> & { reason: string }) => unwrap(api.patch<PlatformSettings>(`${A}/settings`, body)),
+  paymentQrGet: () => unwrap(api.get<{ imageDataUrl: string | null }>(`${A}/settings/payment-qr`)),
+  paymentQr: (imageDataUrl: string | null, reason: string) => unwrap(api.patch<Pick<PlatformSettings, "paymentQrConfigured" | "version">>(`${A}/settings/payment-qr`, { imageDataUrl, reason })),
+  patch: (body: Partial<Omit<PlatformSettings, "paymentQrConfigured">> & { reason: string }) => unwrap(api.patch<PlatformSettings>(`${A}/settings`, body)),
 };
 
 export const replayApi = {

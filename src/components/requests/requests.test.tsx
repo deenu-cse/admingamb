@@ -6,14 +6,14 @@ import type { TokenRequest } from "@/lib/api/types";
 import { renderApp } from "@/test/utils";
 import { RequestList } from "./request-list";
 
-vi.mock("@/lib/api/endpoints", () => ({ tokenRequestsApi: { approve: vi.fn(), reject: vi.fn() } }));
+vi.mock("@/lib/api/endpoints", () => ({ tokenRequestsApi: { approve: vi.fn(), reject: vi.fn(), paymentProof: vi.fn() } }));
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 const approve = vi.mocked(tokenRequestsApi.approve);
 const reject = vi.mocked(tokenRequestsApi.reject);
 
 const request = (over: Partial<TokenRequest> = {}): TokenRequest => ({
   id: "r1", userId: "u1", user: { name: "Asha", email: "asha@example.com" }, amount: 500_00, note: "Ran out", status: "PENDING",
-  reason: null, available: 20_00, decidedBy: null, createdAt: new Date().toISOString(), decidedAt: null, ...over,
+  reason: null, available: 20_00, decidedBy: null, createdAt: new Date().toISOString(), decidedAt: null, hasPaymentProof: true, ...over,
 });
 
 beforeEach(() => {
