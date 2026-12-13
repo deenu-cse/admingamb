@@ -22,6 +22,12 @@ const QUEUES: Array<Column<Queue>> = [
   { header: "Failed", align: "right", cell: (q) => q.failed },
 ];
 
+function feedName(p: SystemHealth["provider"]["liveProvider"]): string {
+  if (p === "sportmonks") return "Sportmonks, ball by ball";
+  if (p === "cricapi") return "CricAPI";
+  return "no key set";
+}
+
 function Dependency({ name, dep }: { name: string; dep: { ok: boolean; latencyMs: number } }) {
   return <StatTile label={name} value={<StatusBadge status={dep.ok ? "active" : "failed"} label={dep.ok ? "Up" : "Down"} />} hint={`${dep.latencyMs} ms`} />;
 }
@@ -53,10 +59,20 @@ export function SystemView() {
           <Card className="gap-3 p-4">
             <h2 className="font-semibold">Data provider</h2>
             <dl className="tabular grid grid-cols-2 gap-x-4 gap-y-2 text-sm md:grid-cols-4">
-              <div><dt className="text-xs text-muted-foreground">Mode</dt><dd>{data.provider.providerMode === "live" ? "Live (CricAPI)" : "Replay"}</dd></div>
+              <div><dt className="text-xs text-muted-foreground">Mode</dt><dd>{data.provider.providerMode === "live" ? `Live (${feedName(data.provider.liveProvider)})` : "Replay"}</dd></div>
               <div><dt className="text-xs text-muted-foreground">API key</dt><dd>{data.provider.liveConfigured ? "Configured" : "Not configured"}</dd></div>
               <div><dt className="text-xs text-muted-foreground">Provider status</dt><dd>{circuitLabel(data.provider.circuit?.state)}</dd></div>
-              <div><dt className="text-xs text-muted-foreground">API hits today</dt><dd>{data.provider.budget.used} of {data.provider.budget.limit}</dd></div>
+              {data.provider.sportmonks ? (
+                <div>
+                  <dt className="text-xs text-muted-foreground">API calls this hour</dt>
+                  <dd>
+                    {data.provider.sportmonks.callsThisHour.toLocaleString("en-US")}
+                    {data.provider.sportmonks.rateLimit ? <span className="text-muted-foreground"> · {data.provider.sportmonks.rateLimit.remaining} of {data.provider.sportmonks.rateLimit.limit} left in window</span> : null}
+                  </dd>
+                </div>
+              ) : (
+                <div><dt className="text-xs text-muted-foreground">API hits today</dt><dd>{data.provider.budget.used} of {data.provider.budget.limit}</dd></div>
+              )}
               <div><dt className="text-xs text-muted-foreground">Last match sync</dt><dd>{relativeTime(data.lastSyncAt)}</dd></div>
               <div><dt className="text-xs text-muted-foreground">Last poller tick</dt><dd>{relativeTime(data.provider.poller.lastTickAt)}</dd></div>
               <div><dt className="text-xs text-muted-foreground">Matches in progress</dt><dd>{data.provider.matches.inProgress}</dd></div>

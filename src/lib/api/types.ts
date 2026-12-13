@@ -372,7 +372,14 @@ export interface SystemHealth {
   provider: {
     providerMode: "live" | "replay";
     liveConfigured: boolean;
+    /** Which live feed the server uses; null when no key is set. */
+    liveProvider?: "sportmonks" | "cricapi" | null;
     budget: { used: number; limit: number; reserved: number; remainingNormal: number; resetsAt: string };
+    sportmonks?: {
+      callsThisHour: number;
+      byEndpoint: Record<string, number>;
+      rateLimit: { limit: number; remaining: number; at: string } | null;
+    } | null;
     circuit: { state: string; failures: number; openedAt: number | null } | null;
     poller: { lastTickAt: string | null; liveNextAt: string | null; fixturesNextAt: string | null };
     matches: { inProgress: number; stale: number };

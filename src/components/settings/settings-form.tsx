@@ -178,7 +178,7 @@ export function SettingsForm({ settings }: { settings: PlatformSettings }) {
           name="providerMode"
           control={control}
           render={({ field: f }) => (
-            <SelectField className="grid max-w-64 gap-1.5" label="Data provider" value={f.value} onChange={f.onChange} options={[{ value: "replay", label: "Replay (simulated matches)" }, { value: "live", label: "Live (CricAPI)" }]} />
+            <SelectField className="grid max-w-64 gap-1.5" label="Data provider" value={f.value} onChange={f.onChange} options={[{ value: "replay", label: "Replay (simulated matches)" }, { value: "live", label: "Live (real matches)" }]} />
           )}
         />
         <Controller
