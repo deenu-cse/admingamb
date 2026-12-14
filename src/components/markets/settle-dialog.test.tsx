@@ -45,6 +45,29 @@ describe("SettleDialog", () => {
     await waitFor(() => expect(marketsApi.settle).toHaveBeenCalledWith("m1", { winningSelectionIds: ["a", "b"], reason: "Official result confirmed" }));
   });
 
+  it("settles a session from its final runs, not a winner", async () => {
+    const user = userEvent.setup();
+    const session = {
+      id: "s1",
+      name: "India Overs 1–20 Runs",
+      type: "SESSION_RUNS",
+      lineX10: 1655,
+      selections: [{ id: "no", name: "No", odds: 200, status: "ACTIVE", lineX10: 1645 }, { id: "yes", name: "Yes", odds: 200, status: "ACTIVE", lineX10: 1655 }],
+      book: { totalStake: 5000, bets: 3, worstCaseLoss: {} },
+    } as unknown as AdminMarket;
+    renderApp(<SettleDialog market={session} mode="settle" onClose={vi.fn()} onDone={vi.fn()} />);
+    await user.type(screen.getByLabelText("Reason"), "Official result confirmed");
+    expect(screen.queryByLabelText("Yes")).not.toBeInTheDocument();
+    const confirm = screen.getByRole("button", { name: "Settle market" });
+    await user.type(screen.getByLabelText("Final runs"), "16x");
+    expect(confirm).toBeDisabled();
+    await user.clear(screen.getByLabelText("Final runs"));
+    await user.type(screen.getByLabelText("Final runs"), "168");
+    expect(confirm).toBeEnabled();
+    await user.click(confirm);
+    await waitFor(() => expect(marketsApi.settle).toHaveBeenCalledWith("s1", { settledValue: 168, reason: "Official result confirmed" }));
+  });
+
   it("warns that a resettle can take tokens back, and can void instead", async () => {
     const user = await open("resettle");
     expect(screen.getByText(/may lose tokens/)).toBeInTheDocument();

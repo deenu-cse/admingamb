@@ -48,7 +48,10 @@ const COLUMNS: Array<Column<AdminMarket>> = [
       <ul className="tabular grid min-w-40 gap-0.5 text-xs">
         {m.selections.slice(0, 6).map((s) => (
           <li key={s.id} className="flex justify-between gap-3">
-            <span className="truncate">{s.name}</span>
+            <span className="truncate">
+              {s.name}
+              {typeof s.lineX10 === "number" && ` ${(s.lineX10 / 10).toFixed(1)}`}
+            </span>
             <span>{formatOdds(s.odds)}</span>
           </li>
         ))}

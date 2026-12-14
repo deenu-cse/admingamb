@@ -15,12 +15,24 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { settingsApi } from "@/lib/api/endpoints";
-import type { PlatformSettings } from "@/lib/api/types";
+import type { PlatformSettings, WhatsappSettings } from "@/lib/api/types";
 import { humanize, parsePercent, parseTokens, tokensToInput } from "@/lib/format";
 import { qk } from "@/lib/query-keys";
 
 /** wa.me links take bare digits: "+91 98765-43210" → "919876543210". */
 export const cleanPhone = (v: string) => v.replace(/[\s()+-]/g, "");
+
+/** What an older server (without WhatsApp) is treated as. */
+const DEFAULT_WA: WhatsappSettings = { enabled: true, loginOtp: true, matchReminders: true, matchResults: true, securityAlerts: true, bonusReminders: true, reminderLeadMinutes: 30 };
+
+const WA_SWITCHES = [
+  { name: "enabled", label: "WhatsApp on", hint: "Master switch for everything below." },
+  { name: "loginOtp", label: "Log in with WhatsApp", hint: "Players log in and sign up with a code on WhatsApp." },
+  { name: "matchReminders", label: "Match reminders", hint: "Before a match a player has open predictions on starts." },
+  { name: "matchResults", label: "Match results", hint: "When a player's predictions on a match are settled." },
+  { name: "securityAlerts", label: "Sign-in alerts", hint: "When an account logs in with a password or Google." },
+  { name: "bonusReminders", label: "Daily bonus reminders", hint: "A marketing message: live, it needs an approved MARKETING template." },
+] as const;
 
 const tokens = z.string().refine((v) => parseTokens(v) !== null, "Enter a token amount");
 const percent = z.string().refine((v) => parsePercent(v) !== null, "Enter a percentage");
@@ -44,6 +56,15 @@ const schema = z.object({
   supportWhatsapp: z
     .string()
     .refine((v) => /^(\d{8,15})?$/.test(cleanPhone(v)), "Use 8 to 15 digits with the country code, or leave it empty"),
+  wa: z.object({
+    enabled: z.boolean(),
+    loginOtp: z.boolean(),
+    matchReminders: z.boolean(),
+    matchResults: z.boolean(),
+    securityAlerts: z.boolean(),
+    bonusReminders: z.boolean(),
+    leadMinutes: z.string().refine((v) => /^\d+$/.test(v) && Number(v) >= 5 && Number(v) <= 240, "Whole minutes, 5 to 240"),
+  }),
 });
 type Values = z.infer<typeof schema>;
 type Patch = Partial<PlatformSettings>;
@@ -65,6 +86,7 @@ function toValues(s: PlatformSettings): Values {
     maintenanceMessage: s.maintenance.message,
     providerMode: s.providerMode,
     supportWhatsapp: s.supportWhatsapp ?? "",
+    wa: (({ reminderLeadMinutes, ...switches }) => ({ ...switches, leadMinutes: String(reminderLeadMinutes) }))(s.whatsapp ?? DEFAULT_WA),
   };
 }
 
@@ -95,6 +117,12 @@ export function buildPatch(s: PlatformSettings, v: Values): Patch {
   if (v.maintenanceEnabled !== s.maintenance.enabled || v.maintenanceMessage.trim() !== s.maintenance.message) {
     patch.maintenance = { enabled: v.maintenanceEnabled, message: v.maintenanceMessage.trim() };
   }
+  // The server takes the WhatsApp switches whole, so one can't be saved over a stale copy of the others.
+  if (s.whatsapp) {
+    const { leadMinutes, ...switches } = v.wa;
+    const wa: WhatsappSettings = { ...switches, reminderLeadMinutes: Number(leadMinutes) };
+    if ((Object.keys(wa) as Array<keyof WhatsappSettings>).some((k) => wa[k] !== s.whatsapp?.[k])) patch.whatsapp = wa;
+  }
   return patch;
 }
 
@@ -112,7 +140,7 @@ export function SettingsForm({ settings }: { settings: PlatformSettings }) {
   const qc = useQueryClient();
   const [patch, setPatch] = useState<Patch | null>(null);
   const { register, handleSubmit, control, formState: { errors } } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: toValues(settings) });
-  const field = (name: Exclude<keyof Values, "margins" | "maintenanceEnabled" | "providerMode" | "maintenanceMessage" | "supportWhatsapp">) => ({ id: name, error: errors[name], ...register(name) });
+  const field = (name: Exclude<keyof Values, "margins" | "maintenanceEnabled" | "providerMode" | "maintenanceMessage" | "supportWhatsapp" | "wa">) => ({ id: name, error: errors[name], ...register(name) });
 
   const submit = handleSubmit((values) => {
     const changes = buildPatch(settings, values);
@@ -171,6 +199,36 @@ export function SettingsForm({ settings }: { settings: PlatformSettings }) {
           <Text label="WhatsApp number (with country code)" id="supportWhatsapp" inputMode="tel" placeholder="+91 98765 43210" error={errors.supportWhatsapp} {...register("supportWhatsapp")} />
         </div>
       </Card>
+
+      {settings.whatsapp && (
+        <Card className="gap-3 p-4">
+          <div>
+            <h2 className="font-semibold">WhatsApp</h2>
+            <p className="text-sm text-muted-foreground">Login codes and alerts, sent through Twilio. Setup, templates and a test message are on the System page.</p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {WA_SWITCHES.map(({ name, label, hint }) => (
+              <Controller
+                key={name}
+                name={`wa.${name}`}
+                control={control}
+                render={({ field: f }) => (
+                  <div className="flex items-start gap-2">
+                    <Switch id={`wa-${name}`} checked={f.value} onCheckedChange={f.onChange} className="mt-0.5" />
+                    <Label htmlFor={`wa-${name}`} className="flex-col items-start gap-0.5">
+                      {label}
+                      <span className="text-xs font-normal text-muted-foreground">{hint}</span>
+                    </Label>
+                  </div>
+                )}
+              />
+            ))}
+          </div>
+          <div className="max-w-xs">
+            <Text label="Match reminder: minutes before the start" id="wa-lead" inputMode="numeric" error={errors.wa?.leadMinutes} {...register("wa.leadMinutes")} />
+          </div>
+        </Card>
+      )}
 
       <Card className="gap-3 p-4">
         <h2 className="font-semibold">Platform</h2>

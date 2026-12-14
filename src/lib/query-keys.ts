@@ -31,4 +31,5 @@ export const qk = {
   replayScripts: ["replay", "scripts"] as const,
   replaySessions: ["replay", "sessions"] as const,
   health: ["health"] as const,
+  whatsapp: ["whatsapp"] as const,
 };

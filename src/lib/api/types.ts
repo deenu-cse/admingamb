@@ -269,16 +269,20 @@ export interface AdminMarket {
   suspendReason: string | null;
   inPlay: boolean;
   line: string | null;
+  /** Sessions: the Yes side's x.5 line ×10 (1655 = 165.5). */
+  lineX10?: number | null;
   betDelayMs: number;
   minStake: number;
   maxStake: number;
   marginBps: number;
   maxLiability: number;
   autoManaged: boolean;
-  selections: Array<{ id: string; name: string; odds: number; status: string }>;
+  /** lineX10: a session side's own x.5 line ×10 (No and Yes sit one run apart), else null. */
+  selections: Array<{ id: string; name: string; odds: number; status: string; lineX10?: number | null }>;
   probabilitiesBps: Record<string, number>;
   book: MarketBook | null;
-  result: { winningSelectionIds: string[]; isVoid: boolean; reason: string | null } | null;
+  /** settledValue: a session's final number; atLeast: the innings was cut short, so it is only a floor. */
+  result: { winningSelectionIds: string[]; isVoid: boolean; reason: string | null; settledValue?: number | null; atLeast?: boolean } | null;
 }
 
 export interface PendingSettlement {
@@ -340,8 +344,67 @@ export interface PlatformSettings {
   supportWhatsapp: string;
   paymentQrConfigured: boolean;
   providerMode: "live" | "replay";
+  /** Missing only from a server that predates WhatsApp. */
+  whatsapp?: WhatsappSettings;
   version: number;
   updatedAt: string;
+}
+
+/** The admin's WhatsApp switches. Saved whole. */
+export interface WhatsappSettings {
+  enabled: boolean;
+  loginOtp: boolean;
+  matchReminders: boolean;
+  matchResults: boolean;
+  securityAlerts: boolean;
+  bonusReminders: boolean;
+  /** How long before the start a match reminder goes out, 5–240. */
+  reminderLeadMinutes: number;
+}
+
+export type WhatsAppMessageStatus = "sending" | "queued" | "sent" | "delivered" | "read" | "failed" | "undelivered" | "skipped";
+
+export interface WhatsAppTemplate {
+  kind: string;
+  name: string;
+  category: "AUTHENTICATION" | "UTILITY" | "MARKETING";
+  sid: string | null;
+  status: "missing" | "unsubmitted" | "received" | "pending" | "approved" | "rejected" | "paused" | "disabled";
+  rejectionReason: string | null;
+}
+
+export interface WhatsAppAdminStatus {
+  mode: "off" | "sandbox" | "live";
+  /** A mode is set and Twilio credentials are present. */
+  configured: boolean;
+  /** ...and the master switch in settings is on. */
+  active: boolean;
+  settings: WhatsappSettings;
+  setup: {
+    /** Masked, e.g. "ACe7…6ddb". */
+    accountSid: string | null;
+    authToken: boolean;
+    apiKey: boolean;
+    from: string;
+    messagingService: boolean;
+    sandboxJoinCode: string | null;
+    webhooks: { inbound: string; status: string } | null;
+  };
+  players: { linked: number; optedIn: number };
+  last24h: Record<WhatsAppMessageStatus, number>;
+  templates: WhatsAppTemplate[] | null;
+  templatesError: string | null;
+  recent: Array<{
+    id: string;
+    kind: string;
+    /** Masked number. */
+    to: string;
+    status: WhatsAppMessageStatus;
+    via: "template" | "freeform" | "sandbox_template" | null;
+    errorCode: number | null;
+    error: string | null;
+    createdAt: string;
+  }>;
 }
 
 export interface ReplayScript {

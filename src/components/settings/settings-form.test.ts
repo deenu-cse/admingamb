@@ -19,6 +19,7 @@ const settings = {
   supportWhatsapp: "",
   paymentQrConfigured: false,
   providerMode: "replay",
+  whatsapp: { enabled: true, loginOtp: true, matchReminders: true, matchResults: true, securityAlerts: true, bonusReminders: true, reminderLeadMinutes: 30 },
   version: 1,
   updatedAt: "2026-10-31T00:00:00Z",
 } satisfies PlatformSettings;
@@ -39,6 +40,7 @@ const values = {
   maintenanceMessage: "",
   providerMode: "replay" as const,
   supportWhatsapp: "",
+  wa: { enabled: true, loginOtp: true, matchReminders: true, matchResults: true, securityAlerts: true, bonusReminders: true, leadMinutes: "30" },
 };
 
 describe("buildPatch", () => {
@@ -60,5 +62,15 @@ describe("buildPatch", () => {
 
   it("sends maintenance as one object", () => {
     expect(buildPatch(settings, { ...values, maintenanceEnabled: true, maintenanceMessage: " Back soon " })).toEqual({ maintenance: { enabled: true, message: "Back soon" } });
+  });
+
+  it("sends the WhatsApp switches whole when any of them changed", () => {
+    expect(buildPatch(settings, { ...values, wa: { ...values.wa, loginOtp: false } })).toEqual({ whatsapp: { ...settings.whatsapp, loginOtp: false } });
+    expect(buildPatch(settings, { ...values, wa: { ...values.wa, leadMinutes: "45" } })).toEqual({ whatsapp: { ...settings.whatsapp, reminderLeadMinutes: 45 } });
+  });
+
+  it("never sends WhatsApp switches to a server without WhatsApp", () => {
+    const older: PlatformSettings = { ...settings, whatsapp: undefined };
+    expect(buildPatch(older, { ...values, wa: { ...values.wa, enabled: false } })).toEqual({});
   });
 });

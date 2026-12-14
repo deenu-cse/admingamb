@@ -1,5 +1,8 @@
 import { api, type Query } from "./client";
 import type {
+  WhatsAppAdminStatus,
+  WhatsAppMessageStatus,
+  WhatsAppTemplate,
   AdminBet,
   AdminWithdrawal,
   AdminMarket,
@@ -92,6 +95,8 @@ export interface CustomMarket {
 export interface SettleBody {
   winningSelectionIds?: string[];
   void?: boolean;
+  /** Sessions: the final number (runs). Each bet settles against the run it was struck at. */
+  settledValue?: number;
   reason: string;
 }
 
@@ -156,4 +161,11 @@ export const replayApi = {
 
 export const systemApi = {
   health: () => unwrap(api.get<SystemHealth>(`${A}/system/health`)),
+};
+
+export const whatsappApi = {
+  status: () => unwrap(api.get<WhatsAppAdminStatus>(`${A}/whatsapp`)),
+  test: (phone: string, reason: string) =>
+    unwrap(api.post<{ to: string; status: WhatsAppMessageStatus; errorCode: number | null; error: string | null }>(`${A}/whatsapp/test`, { phone, reason })),
+  templates: (submit: boolean, reason: string) => unwrap(api.post<{ templates: WhatsAppTemplate[] }>(`${A}/whatsapp/templates`, { submit, reason })),
 };

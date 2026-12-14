@@ -11,6 +11,7 @@ import { systemApi } from "@/lib/api/endpoints";
 import type { SystemHealth } from "@/lib/api/types";
 import { formatBps, formatUptime, relativeTime } from "@/lib/format";
 import { qk } from "@/lib/query-keys";
+import { WhatsAppPanel } from "./whatsapp-panel";
 
 type Queue = SystemHealth["queues"][number];
 
@@ -79,6 +80,8 @@ export function SystemView() {
               <div><dt className="text-xs text-muted-foreground">Stale matches</dt><dd>{data.provider.matches.stale}</dd></div>
             </dl>
           </Card>
+
+          <WhatsAppPanel />
 
           <section aria-label="Queues" className="grid gap-2">
             <h2 className="text-base font-semibold">Queues</h2>
