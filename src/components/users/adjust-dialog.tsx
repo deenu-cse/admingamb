@@ -17,10 +17,11 @@ export function AdjustDialog({ userId, userName, direction, available, onClose }
   const qc = useQueryClient();
   const [idempotencyKey] = useState(() => crypto.randomUUID());
   const [input, setInput] = useState("");
+  const [reference, setReference] = useState("");
   const amount = parseTokens(input);
   const credit = direction === "credit";
   const tooMuch = !credit && amount !== null && amount > available;
-  const ready = amount !== null && amount > 0 && !tooMuch;
+  const ready = amount !== null && amount > 0 && !tooMuch && reference.trim().length >= 2;
   const who = userName ?? "this player";
 
   return (
@@ -33,7 +34,7 @@ export function AdjustDialog({ userId, userName, direction, available, onClose }
       destructive={!credit}
       success={credit ? "Tokens added" : "Tokens removed"}
       ready={ready}
-      onConfirm={(reason) => usersApi.adjust(userId, direction, { amount: amount ?? 0, reason, idempotencyKey })}
+      onConfirm={(reason) => usersApi.adjust(userId, direction, { amount: amount ?? 0, reason, reference: reference.trim(), idempotencyKey })}
       onDone={() => {
         void qc.invalidateQueries({ queryKey: qk.user(userId) });
         void qc.invalidateQueries({ queryKey: ["users", "list"] });
@@ -49,6 +50,10 @@ export function AdjustDialog({ userId, userName, direction, available, onClose }
           </p>
         )}
         {tooMuch && <p id="adjust-error" className="text-xs text-destructive">That&apos;s more than the available balance.</p>}
+      </div>
+      <div className="grid gap-1.5">
+        <Label htmlFor="adjust-reference">Reference</Label>
+        <Input id="adjust-reference" autoComplete="off" maxLength={120} value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Payment, source or internal reference" aria-invalid={reference.trim().length > 0 && reference.trim().length < 2} />
       </div>
     </ReasonDialog>
   );

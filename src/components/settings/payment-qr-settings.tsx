@@ -30,7 +30,9 @@ export function PaymentQrSettings({ settings }: { settings: PlatformSettings }) 
   const currentImage = qrQuery.data?.imageDataUrl ?? null;
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [fileName, setFileName] = useState("");
-  const [intent, setIntent] = useState<"upload" | "remove" | null>(null);
+  const [upiId, setUpiId] = useState(settings.paymentUpiId ?? "");
+  const [bankDetails, setBankDetails] = useState(settings.paymentBankDetails ?? "");
+  const [intent, setIntent] = useState<"upload" | "remove" | "details" | null>(null);
   const nextImage = intent === "remove" ? null : selectedImage;
 
   return (
@@ -71,21 +73,32 @@ export function PaymentQrSettings({ settings }: { settings: PlatformSettings }) 
           />
           {fileName && <p className="text-xs text-muted-foreground">Selected: {fileName}</p>}
         </div>
+        <div className="grid max-w-xl gap-3">
+          <div className="grid gap-1.5">
+            <Label htmlFor="payment-upi-id">UPI ID</Label>
+            <Input id="payment-upi-id" maxLength={100} value={upiId} onChange={(event) => setUpiId(event.target.value)} placeholder="payments@examplebank" />
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="payment-bank-details">Bank transfer details</Label>
+            <textarea id="payment-bank-details" maxLength={1000} rows={4} value={bankDetails} onChange={(event) => setBankDetails(event.target.value)} placeholder="Account name, account number, IFSC and bank name" className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+          </div>
+        </div>
         <div className="flex flex-wrap gap-2">
           <Button disabled={!selectedImage} onClick={() => setIntent("upload")}>Save payment QR</Button>
           {settings.paymentQrConfigured && <Button variant="outline" onClick={() => setIntent("remove")}>Remove QR</Button>}
+          <Button variant="outline" disabled={upiId.trim() === (settings.paymentUpiId ?? "") && bankDetails.trim() === (settings.paymentBankDetails ?? "")} onClick={() => setIntent("details")}>Save payment details</Button>
         </div>
       </Card>
       {intent && (
         <ReasonDialog
           open
           onOpenChange={(open) => !open && setIntent(null)}
-          title={intent === "upload" ? "Save payment QR?" : "Remove payment QR?"}
-          description={intent === "upload" ? "The new QR will appear in the player token request form." : "Players will no longer be able to submit token payment requests until another QR is uploaded."}
-          confirmLabel={intent === "upload" ? "Save QR" : "Remove QR"}
+          title={intent === "upload" ? "Save payment QR?" : intent === "remove" ? "Remove payment QR?" : "Save payment details?"}
+          description={intent === "upload" ? "The new QR will appear in the player deposit form." : intent === "remove" ? "Players will no longer be able to pay by QR until another is uploaded." : "These UPI and bank details will appear in the player deposit form."}
+          confirmLabel={intent === "upload" ? "Save QR" : intent === "remove" ? "Remove QR" : "Save details"}
           destructive={intent === "remove"}
-          success={intent === "upload" ? "Payment QR saved" : "Payment QR removed"}
-          onConfirm={(reason) => settingsApi.paymentQr(nextImage, reason)}
+          success={intent === "upload" ? "Payment QR saved" : intent === "remove" ? "Payment QR removed" : "Payment details saved"}
+          onConfirm={(reason) => intent === "details" ? settingsApi.patch({ paymentUpiId: upiId.trim(), paymentBankDetails: bankDetails.trim(), reason }) : settingsApi.paymentQr(nextImage, reason)}
           onDone={() => {
             setIntent(null);
             setSelectedImage(null);

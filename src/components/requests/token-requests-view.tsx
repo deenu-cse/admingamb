@@ -25,7 +25,7 @@ export function TokenRequestsView() {
 
   return (
     <>
-      <PageTitle hint="Players ask for more play tokens here. Approving adds them straight away; rejecting sends the player your reason.">Token requests</PageTitle>
+      <PageTitle hint="Review payment method, UTR and screenshot before approving or rejecting each deposit. Rejections require a reason.">Deposits</PageTitle>
       <div className="mb-3">
         <FilterChips label="Show requests" value={status} options={FILTERS} onChange={setStatus} />
       </div>
@@ -37,7 +37,7 @@ export function TokenRequestsView() {
         <EmptyState title={status === "PENDING" ? "Nothing waiting" : "No requests"} hint={status === "PENDING" ? "New requests show up here the moment a player sends one." : undefined} />
       ) : (
         <>
-          <RequestList label="Token requests" requests={list.items} />
+          <RequestList label="Deposits" requests={list.items} />
           <LoadMore hasNext={list.hasNextPage} loading={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()} />
         </>
       )}

@@ -18,7 +18,7 @@ export function PendingRequestsCard() {
       <div className="flex items-start justify-between gap-2">
         <div>
           <h2 className="flex items-center gap-2 font-semibold">
-            Token requests
+            Deposits to review
             {waiting.length > 0 && <span className="tabular rounded-full bg-chart-4 px-2 text-xs font-bold text-background">{waiting.length >= 50 ? "50+" : waiting.length} waiting</span>}
           </h2>
           <p className="text-sm text-muted-foreground">Oldest first. Approving adds the tokens at once.</p>
@@ -37,7 +37,7 @@ export function PendingRequestsCard() {
         </p>
       ) : (
         <>
-          <RequestList label="Waiting token requests" requests={waiting.slice(0, SHOWN)} compact />
+          <RequestList label="Waiting deposits" requests={waiting.slice(0, SHOWN)} compact />
           {waiting.length > SHOWN && (
             <Link href="/requests" className="text-sm font-medium underline-offset-2 hover:underline">
               {waiting.length - SHOWN} more waiting

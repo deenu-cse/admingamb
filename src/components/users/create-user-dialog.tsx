@@ -85,13 +85,14 @@ export function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpen
   const { data: me } = useMe();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [reference, setReference] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [role, setRole] = useState<"user" | "admin">("user");
   const [touched, setTouched] = useState(false);
 
   const create = useMutation({
-    mutationFn: () => usersApi.create({ name: name.trim(), email: email.trim(), password, role }),
+    mutationFn: () => usersApi.create({ name: name.trim(), email: email.trim(), password, role, reference: reference.trim() }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["users", "list"] }),
     onError: (err) => {
       if (!(err instanceof ApiError && err.code === "EMAIL_TAKEN")) toast.error(errorMessage(err));
@@ -102,6 +103,7 @@ export function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpen
     name: name.trim().length < 2 ? "Enter a name (2 characters or more)" : null,
     email: EMAIL.test(email.trim()) ? null : "Enter a valid email",
     password: passwordProblem(password),
+    reference: reference.trim().length < 2 ? "Enter who referred this user or another reference" : null,
   };
   const emailTaken = create.error instanceof ApiError && create.error.code === "EMAIL_TAKEN";
   const valid = !problems.name && !problems.email && !problems.password;
@@ -112,6 +114,7 @@ export function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpen
     if (!next) {
       setName("");
       setEmail("");
+      setReference("");
       setPassword("");
       setRole("user");
       setTouched(false);
@@ -160,6 +163,11 @@ export function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpen
                   aria-invalid={Boolean(err("email")) || emailTaken}
                 />
                 {emailTaken ? <p className="text-xs text-destructive">An account with this email already exists.</p> : err("email") && <p className="text-xs text-destructive">{err("email")}</p>}
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="new-user-reference">Reference</Label>
+                <Input id="new-user-reference" autoComplete="off" maxLength={120} value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Referred by, campaign or source" aria-invalid={Boolean(err("reference"))} />
+                {err("reference") && <p className="text-xs text-destructive">{err("reference")}</p>}
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="new-user-password">Password</Label>

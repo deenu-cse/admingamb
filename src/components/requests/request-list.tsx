@@ -25,6 +25,9 @@ export function RequestRow({ request: r, hideUser, compact }: { request: TokenRe
         {r.note && <p className={cn("text-sm", !hideUser && "mt-1")}>&ldquo;{r.note}&rdquo;</p>}
         {r.hasPaymentProof ? <div className="mt-2"><PaymentProofPreview requestId={r.id} /></div> : <p className="mt-2 text-xs font-semibold text-destructive">Payment screenshot missing</p>}
         <p className="mt-0.5 text-xs text-muted-foreground" title={formatDateTime(r.createdAt)}>
+          {r.paymentMethod} Â· UTR {r.utr ?? "not provided"}
+        </p>
+        <p className="mt-0.5 text-xs text-muted-foreground" title={formatDateTime(r.createdAt)}>
           Asked {relativeTime(r.createdAt)}
           {r.available !== null && pending ? ` · has ${formatTokens(r.available)} available` : ""}
         </p>

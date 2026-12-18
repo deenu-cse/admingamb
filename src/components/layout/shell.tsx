@@ -20,7 +20,7 @@ import { useConnection, type ConnectionState } from "@/stores/connection";
 
 const NAV: Array<{ href: string; label: string; icon: LucideIcon }> = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
-  { href: "/requests", label: "Token requests", icon: Coins },
+  { href: "/requests", label: "Deposits", icon: Coins },
   { href: "/withdrawals", label: "Withdrawals", icon: HandCoins },
   { href: "/users", label: "Users", icon: Users },
   { href: "/matches", label: "Matches & markets", icon: Swords },

@@ -54,9 +54,63 @@ function LiveState({ match }: { match: MatchDetail }) {
   );
 }
 
+function MatchDataTabs({ match }: { match: MatchDetail }) {
+  const [tab, setTab] = useState<"scorecard" | "balls">("scorecard");
+  const teamName = (key: string) => match.teams.find((team) => team.key === key)?.name ?? key;
+  const overs = (balls: number) => `${Math.floor(balls / 6)}.${balls % 6}`;
+  return (
+    <Card className="gap-3 p-3">
+      <div role="tablist" aria-label="Match data" className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+        {([["scorecard", "Scorecard"], ["balls", "Live ball by ball"]] as const).map(([value, label]) => (
+          <Button key={value} type="button" role="tab" aria-selected={tab === value} variant={tab === value ? "default" : "ghost"} onClick={() => setTab(value)}>{label}</Button>
+        ))}
+      </div>
+      {tab === "scorecard" ? (
+        match.scorecard.length === 0 ? <p className="py-4 text-center text-sm text-muted-foreground">The scorecard is not available yet.</p> : (
+          <div className="space-y-3">
+            {match.scorecard.map((innings) => (
+              <section key={innings.number} className="overflow-x-auto rounded-lg border">
+                <div className="flex items-center justify-between gap-2 bg-muted/60 px-3 py-2 text-sm font-bold">
+                  <span>{teamName(innings.battingTeamKey)} · Innings {innings.number}</span>
+                  <span className="tabular">{innings.runs}/{innings.wickets} ({overs(innings.balls)})</span>
+                </div>
+                <table className="w-full min-w-[420px] text-xs">
+                  <thead className="text-left text-muted-foreground"><tr><th className="px-2 py-1.5">Batter</th><th className="px-2 py-1.5">Dismissal</th><th className="px-2 py-1.5 text-right">R</th><th className="px-2 py-1.5 text-right">B</th><th className="px-2 py-1.5 text-right">4s</th><th className="px-2 py-1.5 text-right">6s</th></tr></thead>
+                  <tbody className="divide-y">
+                    {innings.batting.map((batter) => <tr key={batter.playerId}><th className="px-2 py-1.5 text-left font-semibold">{batter.name}</th><td className="max-w-40 truncate px-2 py-1.5 text-muted-foreground">{batter.dismissal ?? "not out"}</td><td className="px-2 py-1.5 text-right tabular">{batter.runs}</td><td className="px-2 py-1.5 text-right tabular">{batter.balls}</td><td className="px-2 py-1.5 text-right tabular">{batter.fours}</td><td className="px-2 py-1.5 text-right tabular">{batter.sixes}</td></tr>)}
+                  </tbody>
+                </table>
+                <table className="w-full min-w-[360px] border-t text-xs">
+                  <thead className="text-left text-muted-foreground"><tr><th className="px-2 py-1.5">Bowler</th><th className="px-2 py-1.5 text-right">O</th><th className="px-2 py-1.5 text-right">M</th><th className="px-2 py-1.5 text-right">R</th><th className="px-2 py-1.5 text-right">W</th></tr></thead>
+                  <tbody className="divide-y">
+                    {innings.bowling.map((bowler) => <tr key={bowler.playerId}><th className="px-2 py-1.5 text-left font-semibold">{bowler.name}</th><td className="px-2 py-1.5 text-right tabular">{overs(bowler.balls)}</td><td className="px-2 py-1.5 text-right tabular">{bowler.maidens}</td><td className="px-2 py-1.5 text-right tabular">{bowler.runs}</td><td className="px-2 py-1.5 text-right tabular">{bowler.wickets}</td></tr>)}
+                  </tbody>
+                </table>
+                {innings.extras && <p className="px-3 py-2 text-xs text-muted-foreground">Extras {innings.extras.total} (w {innings.extras.wides}, nb {innings.extras.noBalls}, b {innings.extras.byes}, lb {innings.extras.legByes}, pen {innings.extras.penalty})</p>}
+              </section>
+            ))}
+          </div>
+        )
+      ) : match.commentary.length === 0 ? (
+        <p className="py-4 text-center text-sm text-muted-foreground">Ball-by-ball data is not available for this match yet.</p>
+      ) : (
+        <ol aria-label="Latest deliveries" className="divide-y">
+          {[...match.commentary].reverse().map((ball) => (
+            <li key={ball.id} className="flex items-start gap-3 py-2 text-sm">
+              <span className="w-10 shrink-0 tabular font-bold text-muted-foreground">{ball.label}</span>
+              <p className="min-w-0 flex-1">{ball.commentary || `${ball.bowler.name} to ${ball.batter.name}`}{ball.wicket ? ` · WICKET: ${ball.wicket.playerOutName}` : ""}</p>
+              <span className="shrink-0 tabular font-semibold">{ball.scoreAfter.runs}/{ball.scoreAfter.wickets}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Card>
+  );
+}
+
 function MatchControls({ match }: { match: MatchDetail }) {
   const qc = useQueryClient();
-  const [change, setChange] = useState<"betting" | "featured" | null>(null);
+  const [change, setChange] = useState<"betting" | "featured" | "visible" | null>(null);
   const refresh = () => void qc.invalidateQueries({ queryKey: ["matches", "detail", match.id] });
   const resync = useMutation({
     mutationFn: () => matchesApi.resync(match.id),
@@ -85,6 +139,10 @@ function MatchControls({ match }: { match: MatchDetail }) {
         <Switch id="featured" checked={match.featured} onCheckedChange={() => setChange("featured")} />
         <Label htmlFor="featured">Featured</Label>
       </div>
+      <div className="flex items-center gap-2 text-sm">
+        <Switch id="visible" checked={match.visible} onCheckedChange={() => setChange("visible")} />
+        <Label htmlFor="visible">Visible to players</Label>
+      </div>
       <Button variant="outline" size="sm" disabled={resync.isPending} onClick={() => resync.mutate()}>
         {resync.isPending ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <RefreshCw className="size-3.5" aria-hidden />}
         Force resync
@@ -96,12 +154,12 @@ function MatchControls({ match }: { match: MatchDetail }) {
         <ReasonDialog
           open
           onOpenChange={(open) => !open && setChange(null)}
-          title={change === "betting" ? (match.bettingEnabled ? "Turn betting off?" : "Turn betting on?") : match.featured ? "Remove from featured?" : "Feature this match?"}
-          description={change === "betting" ? (match.bettingEnabled ? "Suspends every market on this match. Open bets are not affected." : "Lets this match's markets open again.") : "Changes where this match appears on the player home page."}
+          title={change === "betting" ? (match.bettingEnabled ? "Turn betting off?" : "Turn betting on?") : change === "featured" ? (match.featured ? "Remove from featured?" : "Feature this match?") : (match.visible ? "Hide this match from players?" : "Show this match to players?")}
+          description={change === "betting" ? (match.bettingEnabled ? "Suspends every market on this match. Open bets are not affected." : "Lets this match's markets open again.") : change === "featured" ? "Changes where this match appears on the player home page." : "Hidden matches are removed from player match lists."}
           confirmLabel="Confirm"
-          destructive={change === "betting" && match.bettingEnabled}
+          destructive={(change === "betting" && match.bettingEnabled) || (change === "visible" && match.visible)}
           success="Match updated"
-          onConfirm={(reason) => matchesApi.patch(match.id, change === "betting" ? { bettingEnabled: !match.bettingEnabled, reason } : { featured: !match.featured, reason })}
+          onConfirm={(reason) => matchesApi.patch(match.id, change === "betting" ? { bettingEnabled: !match.bettingEnabled, reason } : change === "featured" ? { featured: !match.featured, reason } : { visible: !match.visible, reason })}
           onDone={refresh}
         />
       )}
@@ -136,6 +194,7 @@ export function MatchDetailView({ id }: { id: string }) {
             </Alert>
           )}
           <LiveState match={data} />
+          <MatchDataTabs match={data} />
           <MarketsSection matchId={id} finished={["COMPLETED", "ABANDONED", "NO_RESULT"].includes(data.status)} />
         </div>
       )}

@@ -52,7 +52,7 @@ export function OverviewView() {
             <Group title="Tokens">
               <StatTile label="In wallets" value={formatTokens(data.tokens.circulation)} hint="All players together" />
               <StatTile label="Locked in bets" value={formatTokens(data.tokens.locked)} hint={`${count(data.openBets)} open bets`} />
-              <StatTile label="Requests waiting" value={count(data.pendingTokenRequests)} hint="Token requests" />
+              <StatTile label="Deposits waiting" value={count(data.pendingTokenRequests)} hint="Payment review" />
             </Group>
           </div>
           <div className="grid gap-5 lg:grid-cols-2">
@@ -67,6 +67,27 @@ export function OverviewView() {
               <StatTile label="Last 30 days" value={formatTokens(data.housePnl.d30, { sign: true })} tone={toneOf(data.housePnl.d30)} />
             </Group>
           </div>
+          <section aria-label="Bet and withdrawal activity" className="grid gap-2">
+            <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Bet and withdrawal totals (UTC)</h2>
+            <div className="overflow-x-auto rounded-lg border bg-card">
+              <table className="w-full min-w-[620px] text-sm">
+                <thead className="bg-muted/60 text-left text-xs text-muted-foreground">
+                  <tr><th className="px-3 py-2">Period</th><th className="px-3 py-2">Bets</th><th className="px-3 py-2">Bet amount</th><th className="px-3 py-2">Withdrawals</th><th className="px-3 py-2">Withdrawal amount</th></tr>
+                </thead>
+                <tbody className="divide-y">
+                  {([["today", "Today"], ["yesterday", "Yesterday"], ["d7", "Last 7 days"], ["d30", "Last 30 days"]] as const).map(([key, label]) => (
+                    <tr key={key}>
+                      <th scope="row" className="px-3 py-2 text-left font-medium">{label}</th>
+                      <td className="px-3 py-2 tabular-nums">{count(data.activity[key].bets.count)}</td>
+                      <td className="px-3 py-2 tabular-nums">{formatTokens(data.activity[key].bets.amount)}</td>
+                      <td className="px-3 py-2 tabular-nums">{count(data.activity[key].withdrawals.count)}</td>
+                      <td className="px-3 py-2 tabular-nums">{formatTokens(data.activity[key].withdrawals.amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
         </div>
       )}
       <div className="mt-5">

@@ -12,7 +12,7 @@ const approve = vi.mocked(tokenRequestsApi.approve);
 const reject = vi.mocked(tokenRequestsApi.reject);
 
 const request = (over: Partial<TokenRequest> = {}): TokenRequest => ({
-  id: "r1", userId: "u1", user: { name: "Asha", email: "asha@example.com" }, amount: 500_00, note: "Ran out", status: "PENDING",
+  id: "r1", userId: "u1", user: { name: "Asha", email: "asha@example.com" }, amount: 500_00, note: "Ran out", paymentMethod: "QR", utr: "123456789012", status: "PENDING",
   reason: null, available: 20_00, decidedBy: null, createdAt: new Date().toISOString(), decidedAt: null, hasPaymentProof: true, ...over,
 });
 

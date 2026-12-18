@@ -17,6 +17,8 @@ const settings = {
   marketTypesEnabled: [],
   maintenance: { enabled: false, message: "" },
   supportWhatsapp: "",
+  paymentUpiId: "",
+  paymentBankDetails: "",
   paymentQrConfigured: false,
   providerMode: "replay",
   whatsapp: { enabled: true, loginOtp: true, matchReminders: true, matchResults: true, securityAlerts: true, bonusReminders: true, reminderLeadMinutes: 30 },

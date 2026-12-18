@@ -15,6 +15,7 @@ export interface Overview {
   users: { total: number; newToday: number; suspended: number; activeNow: number };
   tokens: { circulation: number; locked: number };
   today: { staked: number; bets: number };
+  activity: Record<"today" | "yesterday" | "d7" | "d30", { bets: { count: number; amount: number }; withdrawals: { count: number; amount: number } }>;
   openBets: number;
   totalLiability: number;
   pendingTokenRequests: number;
@@ -218,6 +219,7 @@ export interface AdminMatch {
   score: InningsBrief[];
   bettingEnabled: boolean;
   featured: boolean;
+  visible: boolean;
   stale: boolean;
   lastSyncedAt: string;
   markets: { total: number; open: number; suspended: number };
@@ -234,6 +236,21 @@ export interface CreaseBatter {
 
 export interface MatchDetail extends AdminMatch {
   providerId: string;
+  scorecard: Array<{
+    number: number;
+    battingTeamKey: string;
+    bowlingTeamKey: string;
+    runs: number;
+    wickets: number;
+    balls: number;
+    isComplete: boolean;
+    target: number | null;
+    extras: { wides: number; noBalls: number; byes: number; legByes: number; penalty: number; total: number } | null;
+    batting: Array<{ playerId: string; name: string; runs: number; balls: number; fours: number; sixes: number; dismissal: string | null; isOut: boolean }>;
+    bowling: Array<{ playerId: string; name: string; balls: number; maidens: number; runs: number; wickets: number; wides: number; noBalls: number }>;
+    fallOfWickets: Array<{ wicket: number; runs: number; balls: number; playerId: string | null; playerName: string | null }>;
+  }>;
+  commentary: Array<{ id: string; innings: number; label: string; batter: { id: string; name: string }; bowler: { id: string; name: string }; totalRuns: number; wicket: { playerOutName: string } | null; commentary: string; scoreAfter: { runs: number; wickets: number; balls: number } }>;
   scheduledOvers: number | null;
   currentState: {
     runs: number;
@@ -342,6 +359,8 @@ export interface PlatformSettings {
   maintenance: { enabled: boolean; message: string };
   /** Digits with country code, or "" for none. Shown to players as a WhatsApp help link. */
   supportWhatsapp: string;
+  paymentUpiId: string;
+  paymentBankDetails: string;
   paymentQrConfigured: boolean;
   providerMode: "live" | "replay";
   /** Missing only from a server that predates WhatsApp. */
@@ -473,6 +492,8 @@ export interface TokenRequest {
   /** Minor units. */
   amount: number;
   note: string;
+  paymentMethod: "QR" | "UPI" | "BANK";
+  utr: string | null;
   status: TokenRequestStatus;
   /** Why it was rejected, or the note left on an approval. */
   reason: string | null;

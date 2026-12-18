@@ -54,18 +54,18 @@ export const overviewApi = {
 export const usersApi = {
   list: (q: Query) => page<UserRow>(`${A}/users`, q),
   get: (id: string) => unwrap(api.get<UserDetail>(`${A}/users/${id}`)),
-  create: (body: { name: string; email: string; password: string; role: "user" | "admin" }) => unwrap(api.post<UserDetail>(`${A}/users`, body)),
+  create: (body: { name: string; email: string; password: string; role: "user" | "admin"; reference: string }) => unwrap(api.post<UserDetail>(`${A}/users`, body)),
   ledger: (id: string, q: Query) => page<UserTransaction>(`${A}/users/${id}/ledger`, q),
   sessions: (id: string) => unwrap(api.get<SessionRow[]>(`${A}/users/${id}/sessions`)),
   audit: (id: string) => unwrap(api.get<AuditRow[]>(`${A}/users/${id}/audit`)),
-  adjust: (id: string, direction: "credit" | "debit", body: { amount: number; reason: string; idempotencyKey: string }) => api.post(`${A}/users/${id}/${direction}`, body),
+  adjust: (id: string, direction: "credit" | "debit", body: { amount: number; reason: string; reference: string; idempotencyKey: string }) => api.post(`${A}/users/${id}/${direction}`, body),
   action: (id: string, action: "suspend" | "unsuspend" | "force-logout" | "reset-limits", reason: string) => api.post(`${A}/users/${id}/${action}`, { reason }),
 };
 
 export const matchesApi = {
   list: (q: Query) => page<AdminMatch>(`${A}/matches`, q),
   get: (id: string) => unwrap(api.get<MatchDetail>(`${A}/matches/${id}`)),
-  patch: (id: string, body: { bettingEnabled?: boolean; featured?: boolean; reason: string }) => api.patch(`${A}/matches/${id}`, body),
+  patch: (id: string, body: { bettingEnabled?: boolean; featured?: boolean; visible?: boolean; reason: string }) => api.patch(`${A}/matches/${id}`, body),
   resync: (id: string) => unwrap(api.post<{ changed: boolean; status: string }>(`${A}/matches/${id}/resync`)),
   reevaluate: (id: string) => api.post(`${A}/matches/${id}/markets/reevaluate`),
   pending: () => unwrap(api.get<PendingSettlement[]>(`${A}/settlement/pending`)),
@@ -146,7 +146,7 @@ export const auditApi = {
 
 export const settingsApi = {
   get: () => unwrap(api.get<PlatformSettings>(`${A}/settings`)),
-  paymentQrGet: () => unwrap(api.get<{ imageDataUrl: string | null }>(`${A}/settings/payment-qr`)),
+  paymentQrGet: () => unwrap(api.get<{ imageDataUrl: string | null; upiId: string; bankDetails: string }>(`${A}/settings/payment-qr`)),
   paymentQr: (imageDataUrl: string | null, reason: string) => unwrap(api.patch<Pick<PlatformSettings, "paymentQrConfigured" | "version">>(`${A}/settings/payment-qr`, { imageDataUrl, reason })),
   patch: (body: Partial<Omit<PlatformSettings, "paymentQrConfigured">> & { reason: string }) => unwrap(api.patch<PlatformSettings>(`${A}/settings`, body)),
 };
